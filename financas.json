@@ -1,0 +1,25 @@
+{
+  "transacoes": [
+    {
+      "id": "1777343119831_8074543915",
+      "user_id": 8074543915,
+      "username": "ruancs13",
+      "timestamp_registro": "2026-04-28T02:25:19.831Z",
+      "tipo": "gasto",
+      "valor": 22.14,
+      "moeda": "BRL",
+      "descricao": "Pagamento no Oxxo",
+      "estabelecimento": "Oxxo",
+      "categoria": "Alimentação",
+      "data_transacao": null,
+      "hora_transacao": "20:33",
+      "metodo_pagamento": "Crédito",
+      "banco": "Mercado Pago",
+      "parcelado": false,
+      "num_parcelas": null,
+      "observacoes": "Número da transação: 5d8221c4...6e58b626. O ano da transação não está visível no comprovante.",
+      "confianca": 0.95,
+      "summary": "Gastou R$ 22,14 no Oxxo (Alimentação) em 27 de abril às 20:33, pago com Crédito via Mercado Pago."
+    }
+  ]
+}
