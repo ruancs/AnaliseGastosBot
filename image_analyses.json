@@ -1,0 +1,150 @@
+{
+  "analyses": [
+    {
+      "image_id": "1777336377426_8074543915",
+      "user_id": 8074543915,
+      "username": "ruancs13",
+      "analysis": {
+        "description": "Close-up de um homem com barba densa e escura, usando óculos e uma camiseta amarela, com a mão levantada tocando o cabelo.",
+        "objects_detected": [
+          "pessoa",
+          "óculos",
+          "camiseta",
+          "barba",
+          "cabelo",
+          "móvel",
+          "caixas"
+        ],
+        "text_found": "",
+        "colors": [
+          "amarelo",
+          "preto",
+          "bege",
+          "marrom"
+        ],
+        "category": "pessoa",
+        "confidence": 0.98,
+        "tags": [
+          "homem",
+          "barba",
+          "selfie",
+          "interior",
+          "óculos"
+        ],
+        "extra_notes": "A imagem foca na parte superior do rosto e cabeça do indivíduo, com parte de tatuagens visíveis nos braços.",
+        "summary": "A imagem mostra um homem com barba longa e escura, usando óculos e uma blusa amarela, em um ambiente interno."
+      },
+      "timestamp": "2026-04-28T00:32:57.426Z"
+    },
+    {
+      "image_id": "1777336445202_8074543915",
+      "user_id": 8074543915,
+      "username": "ruancs13",
+      "analysis": {
+        "description": "Captura de tela de uma conversa de chat profissional, provavelmente do LinkedIn, onde uma recrutadora chamada Gayathri S está oferecendo uma vaga de emprego para Ruan.",
+        "objects_detected": [
+          "foto de perfil",
+          "texto de mensagem",
+          "ícone de verificação",
+          "botão de rolagem"
+        ],
+        "text_found": "Gayathri S • 2°\nTechnical Recruiter | Talent Acquisition at Smart IT frame\nSEXTA-FEIRA\nGayathri S • 12:07\nRequired: Senior Mobile Developer (React Native) @Remote\nHi Ruan,\nGood Afternoon!\nI'm Gayathri, a Recruiter at Georgia Tek. We have an opening for a Senior Mobile Developer (React Native) in Remote (Brazil or Mexico or Costa Rica) and I believe your experience could be a good match.\nIf you're interested, please share your updated resume!\nGayathri S",
+        "colors": [
+          "preto",
+          "cinza",
+          "branco",
+          "azul"
+        ],
+        "category": "documento",
+        "confidence": 0.98,
+        "tags": [
+          "recrutamento",
+          "TI",
+          "React Native",
+          "vaga remota",
+          "LinkedIn",
+          "chat"
+        ],
+        "extra_notes": "A mensagem menciona a empresa Georgia Tek, embora o perfil da usuária indique Smart IT frame.",
+        "summary": "A imagem mostra uma mensagem de recrutamento enviada por Gayathri S para Ruan, propondo uma vaga remota de Desenvolvedor Mobile Sênior (React Native) para profissionais no Brasil, México ou Costa Rica."
+      },
+      "timestamp": "2026-04-28T00:34:05.202Z"
+    },
+    {
+      "image_id": "1777339158611_8074543915",
+      "user_id": 8074543915,
+      "username": "ruancs13",
+      "analysis": {
+        "description": "Uma visão aérea da parte superior da cabeça de uma pessoa com cabelo encaracolado escuro e volumoso. Uma risca central é visível no couro cabeludo, expondo parte da pele. A pessoa tem uma barba escura e cheia, e veste uma camiseta amarela com estampa de coqueiros em tom marrom escuro.",
+        "objects_detected": [
+          "cabelo",
+          "couro cabeludo",
+          "barba",
+          "pessoa",
+          "camiseta",
+          "estampa de coqueiros",
+          "madeira (cabeceira)"
+        ],
+        "text_found": "",
+        "colors": [
+          "preto",
+          "amarelo",
+          "marrom",
+          "bege",
+          "branco"
+        ],
+        "category": "pessoa",
+        "confidence": 0.98,
+        "tags": [
+          "cabelo encaracolado",
+          "cabelo escuro",
+          "risca de cabelo",
+          "couro cabeludo",
+          "barba",
+          "camiseta amarela",
+          "coqueiros",
+          "vista superior",
+          "interior"
+        ],
+        "extra_notes": "A imagem foi tirada de uma perspectiva de cima para baixo, com foco principal no cabelo e couro cabeludo da pessoa. O fundo mostra uma cabeceira de cama de madeira e possivelmente um chão de azulejos.",
+        "summary": "Esta imagem mostra uma pessoa com cabelo escuro e encaracolado, vista de cima, com uma risca central evidente. A pessoa tem uma barba cheia e está usando uma camiseta amarela com estampa de coqueiros."
+      },
+      "timestamp": "2026-04-28T01:19:18.611Z"
+    },
+    {
+      "image_id": "1777339227638_1079299818",
+      "user_id": 1079299818,
+      "username": "PrittyCardoso",
+      "analysis": {
+        "description": "Uma captura de tela de um aplicativo de celular, exibindo uma lista de nomes e relações familiares em texto branco sobre um fundo escuro. Elementos da interface do usuário de um smartphone, como hora, ícones de status, e botões de navegação, são visíveis na parte superior e inferior.",
+        "objects_detected": [
+          "interface de usuário de smartphone",
+          "lista de texto"
+        ],
+        "text_found": "22:04 S\n5G\n74\nRuan e eu\nMae Ruan e Pai Ruan\nAvo e avo do Ruan\nEdson + esposa\nCarlos +esposa\nElton + esposa + 2 filhos\nEduardo +esposa + 2 filhas\nIvan , esposa e 2 filhos\nCarlito +Esposa\nEverson e Débora\nEstevao, Gabi e Cecilia\nDiego, esposa e bebe\nTia Eliana e marido + 2 filhas\nTia Virginia +2 filhos\nTia Vandete ,Jessyka e Arthur\nLukas e Michele\nVó e Valter\nTia Miriam, Rafaela, Matheus e Kauã\nTia Georgia, Tio Carlos\nTia Cristina\nTia Helia e tio Joaquim\nKarla, Leandro, Duda, Nathan e Malu\nVanessa, Kauê, Kayky, Namorada e filho\nMelissa, Lucas, Jamillly, Igor\nRoberta, Marido, Miguel\nMaiza, Anderson, Bento\nIsadora\nMadrinha Aline e marido\nTia Neuzinha e marido\nMae e Josué",
+        "colors": [
+          "preto",
+          "branco",
+          "cinza escuro"
+        ],
+        "category": "documento",
+        "confidence": 0.95,
+        "tags": [
+          "lista",
+          "nomes",
+          "família",
+          "pessoas",
+          "texto",
+          "smartphone",
+          "screenshot",
+          "português",
+          "informação",
+          "registro"
+        ],
+        "extra_notes": "A imagem é uma captura de tela de um dispositivo móvel, provavelmente um aplicativo de notas ou mensagens, contendo uma lista detalhada de indivíduos e seus laços familiares. Parece ser uma lista de convidados ou um registro genealógico simplificado.",
+        "summary": "Esta imagem é uma captura de tela de um telefone exibindo uma lista de nomes de pessoas e suas relações familiares, escrita em português. Inclui detalhes como 'Ruan e eu', pais, avós, tios, tias, e vários outros membros da família e amigos, organizados em uma lista textual."
+      },
+      "timestamp": "2026-04-28T01:20:27.638Z"
+    }
+  ]
+}

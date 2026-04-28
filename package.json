@@ -1,0 +1,17 @@
+{
+  "name": "telegram-mcp-image-bot",
+  "version": "1.0.0",
+  "description": "Bot Telegram com MCP para análise de imagens usando Qwen VL (grátis)",
+  "main": "bot.js",
+  "type": "module",
+  "scripts": {
+    "start": "node bot.js",
+    "dev": "node --watch bot.js"
+  },
+  "dependencies": {
+    "openai": "^4.47.0",
+    "axios": "^1.7.0",
+    "dotenv": "^16.4.0",
+    "node-telegram-bot-api": "^0.66.0"
+  }
+}
