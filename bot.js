@@ -12,6 +12,8 @@ const bot = new TelegramBot(process.env.TELEGRAM_BOT_TOKEN, { polling: true });
 const client = new OpenAI({
   apiKey: process.env.GEMINI_API_KEY,
   baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+  // fetch nativo do Node: o node-fetch v2 (padrão do SDK) dá "Premature close" em respostas gzip em Node novo
+  fetch: globalThis.fetch,
 });
 
 const VISION_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
