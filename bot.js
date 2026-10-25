@@ -14,7 +14,7 @@ const client = new OpenAI({
   baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
 });
 
-const VISION_MODEL = "gemini-2.5-flash";
+const VISION_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 // ─── Categorias de gastos ──────────────────────────────────────────────────
 const CATEGORIAS = [
@@ -46,7 +46,24 @@ const saveDB = (data) => {
 };
 
 // ─── Análise financeira via Gemini ─────────────────────────────────────────
-async function analisarTransacao(imageBase64, userId, username) {
+// Data/hora de envio no fuso de Brasília: { data: "DD/MM/YYYY", hora: "HH:MM" }
+function formatarEnvio(date) {
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      day: "2-digit", month: "2-digit", year: "numeric",
+      hour: "2-digit", minute: "2-digit", hour12: false,
+    })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value])
+  );
+  return {
+    data: `${partes.day}/${partes.month}/${partes.year}`,
+    hora: `${partes.hour === "24" ? "00" : partes.hour}:${partes.minute}`,
+  };
+}
+
+async function analisarTransacao(imageBase64, userId, username, enviadoEm = new Date()) {
   const prompt = `Você é um assistente financeiro pessoal. Analise este print/comprovante de transação financeira e extraia os dados.
 
 Retorne SOMENTE um JSON válido, sem markdown, sem texto extra, apenas o JSON puro:
@@ -58,7 +75,8 @@ Retorne SOMENTE um JSON válido, sem markdown, sem texto extra, apenas o JSON pu
   "descricao": "descrição do que foi pago/recebido",
   "estabelecimento": "nome do estabelecimento ou pessoa",
   "categoria": "uma das categorias: ${CATEGORIAS.join(", ")}",
-  "data_transacao": "data no formato DD/MM/YYYY se visível, senão null",
+  "data_transacao": "data como aparece no print. Use DD/MM/YYYY se o ANO estiver visível; se o ano NÃO aparecer (ex: só '24/10' ou '18 out'), retorne só DD/MM. NUNCA invente ou presuma o ano. null se não houver data",
+  "ano_visivel": true ou false (true somente se o ano da data aparece escrito no print),
   "hora_transacao": "hora no formato HH:MM se visível, senão null",
   "metodo_pagamento": "Pix, Crédito, Débito, Boleto, TED, DOC, Dinheiro, Outro",
   "banco": "nome do banco/carteira se identificável",
@@ -114,6 +132,10 @@ Retorne APENAS o JSON.`;
       // Se identificou erro ou não é transação, só retorna sem salvar
       if (dados.erro) return { saved: false, summary: dados.summary || dados.erro };
 
+      // Completa/corrige a data: sem ano visível no print, usa o ano do envio
+      dados.data_transacao = normalizarData(dados.data_transacao, enviadoEm, dados.ano_visivel);
+      delete dados.ano_visivel;
+
       // Salva no DB
       const db = loadDB();
       const transacao = {
@@ -122,6 +144,10 @@ Retorne APENAS o JSON.`;
         username: username || "unknown",
         timestamp_registro: new Date().toISOString(),
         ...dados,
+        // Quando o usuário enviou a imagem (não vem da IA, então vai depois do spread)
+        timestamp_envio: enviadoEm.toISOString(),
+        data_envio: formatarEnvio(enviadoEm).data,
+        hora_envio: formatarEnvio(enviadoEm).hora,
       };
       db.transacoes.push(transacao);
       saveDB(db);
@@ -144,17 +170,104 @@ Retorne APENAS o JSON.`;
   }
 }
 
+// ─── Filtro por mês ────────────────────────────────────────────────────────
+const MESES = [
+  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+];
+
+const chaveMes = (ano, mes) => `${ano}-${String(mes).padStart(2, "0")}`;
+
+// Mês da transação ("YYYY-MM"): usa a data do comprovante; se não houver, a data de registro
+function mesDaTransacao(t) {
+  const m = String(t.data_transacao || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (m) {
+    const ano = Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]);
+    return chaveMes(ano, m[2]);
+  }
+  const d = new Date(t.timestamp_registro);
+  return chaveMes(d.getFullYear(), d.getMonth() + 1);
+}
+
+// Aceita "10", "10/2026", "2026-10", "outubro", "outubro 2026"
+function parseMes(arg) {
+  const anoAtual = new Date().getFullYear();
+  const texto = (arg || "").trim().toLowerCase();
+  if (!texto) return null;
+
+  let m = texto.match(/^(\d{4})-(\d{1,2})$/);
+  if (m) return Number(m[2]) >= 1 && Number(m[2]) <= 12 ? chaveMes(m[1], m[2]) : null;
+
+  m = texto.match(/^(\d{1,2})(?:[\/\-\s](\d{2,4}))?$/);
+  if (m) {
+    if (Number(m[1]) < 1 || Number(m[1]) > 12) return null;
+    const ano = m[2] ? (m[2].length === 2 ? 2000 + Number(m[2]) : Number(m[2])) : anoAtual;
+    return chaveMes(ano, m[1]);
+  }
+
+  m = texto.match(/^([a-zçã]+)(?:[\/\-\s]+(\d{2,4}))?$/);
+  if (m) {
+    const idx = MESES.indexOf(m[1]);
+    if (idx === -1) return null;
+    const ano = m[2] ? (m[2].length === 2 ? 2000 + Number(m[2]) : Number(m[2])) : anoAtual;
+    return chaveMes(ano, idx + 1);
+  }
+  return null;
+}
+
+const nomeMes = (chave) => {
+  const [ano, mes] = chave.split("-");
+  return `${MESES[Number(mes) - 1]}/${ano}`;
+};
+
+// Normaliza a data lida pela IA para DD/MM/YYYY. Aceita "24/10", "24/10/2026",
+// "18/out", "18 de outubro de 2026". Sem ano (ou ano_visivel=false) usa o ano do
+// envio, voltando um ano se a data cair no futuro (ex: enviado em jan, data 28/12).
+function normalizarData(texto, enviadoEm, anoVisivel) {
+  if (!texto) return null;
+  const t = String(texto).trim().toLowerCase();
+
+  let dia, mes, ano;
+  let m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);
+  if (m) {
+    [, dia, mes, ano] = m;
+  } else {
+    m = t.match(/^(\d{1,2})\s*(?:\/|-|de)?\s*([a-zçã]{3,})\.?(?:\s*(?:\/|-|de)?\s*(\d{2,4}))?$/);
+    if (!m) return null;
+    const idx = MESES.findIndex((n) => n.startsWith(m[2].slice(0, 3)));
+    if (idx === -1) return null;
+    dia = m[1];
+    mes = idx + 1;
+    ano = m[3];
+  }
+
+  dia = Number(dia);
+  mes = Number(mes);
+  if (dia < 1 || dia > 31 || mes < 1 || mes > 12) return null;
+
+  if (anoVisivel === false) ano = undefined;
+  if (ano) {
+    ano = Number(ano) < 100 ? 2000 + Number(ano) : Number(ano);
+  } else {
+    const [d, mm, a] = formatarEnvio(enviadoEm).data.split("/").map(Number);
+    ano = a;
+    if (new Date(a, mes - 1, dia) > new Date(a, mm - 1, d + 1)) ano = a - 1;
+  }
+
+  return `${String(dia).padStart(2, "0")}/${String(mes).padStart(2, "0")}/${ano}`;
+}
+
 // ─── Resumo financeiro ─────────────────────────────────────────────────────
-function gerarResumo(userId, periodo = "mes") {
+// periodo: "mes" (usa `mes` = "YYYY-MM", padrão mês atual) | "semana" | "tudo"
+function gerarResumo(userId, periodo = "mes", mes = null) {
   const db = loadDB();
   const agora = new Date();
+  const mesAlvo = mes || chaveMes(agora.getFullYear(), agora.getMonth() + 1);
 
   const transacoes = db.transacoes.filter((t) => {
     if (t.user_id !== userId) return false;
     const data = new Date(t.timestamp_registro);
-    if (periodo === "mes") {
-      return data.getMonth() === agora.getMonth() && data.getFullYear() === agora.getFullYear();
-    }
+    if (periodo === "mes") return mesDaTransacao(t) === mesAlvo;
     if (periodo === "semana") {
       const diffDias = (agora - data) / (1000 * 60 * 60 * 24);
       return diffDias <= 7;
@@ -182,7 +295,7 @@ function gerarResumo(userId, periodo = "mes") {
     .sort(([, a], [, b]) => b - a)
     .slice(0, 5);
 
-  return { transacoes, gastos, receitas, totalGastos, totalReceitas, categoriasOrdenadas, periodo };
+  return { transacoes, gastos, receitas, totalGastos, totalReceitas, categoriasOrdenadas, periodo, mes: mesAlvo };
 }
 
 // ─── Handlers do Telegram ──────────────────────────────────────────────────
@@ -198,26 +311,117 @@ bot.onText(/\/start/, (msg) => {
     `• Faturas de cartão\n\n` +
     `📊 *Comandos:*\n` +
     `/resumo — resumo do mês atual\n` +
+    `/mes outubro — resumo de um mês (ex: /mes 10, /mes 10/2026)\n` +
+    `/meses — meses com transações registradas\n` +
     `/semana — resumo da última semana\n` +
     `/tudo — todas as transações\n` +
-    `/ultimas — últimas 5 transações`,
+    `/ultimas — últimas 5 transações\n` +
+    `/apagar — apaga todas as suas transações\n` +
+    `/apagar outubro — apaga só as de um mês (ex: /apagar 10/2026)`,
     { parse_mode: "Markdown" }
   );
 });
 
-bot.onText(/\/resumo/, (msg) => enviarResumo(msg, "mes"));
+bot.onText(/^\/resumo(?:@\w+)?\s*$/, (msg) => enviarResumo(msg, "mes"));
+bot.onText(/^\/mes(?:@\w+)?(?:\s+(.+))?$/, (msg, match) => {
+  const mes = parseMes(match[1]);
+  if (!mes) {
+    return bot.sendMessage(
+      msg.chat.id,
+      "Informe o mês. Exemplos: /mes outubro, /mes 10, /mes 10/2026\nUse /meses para ver os meses disponíveis."
+    );
+  }
+  enviarResumo(msg, "mes", mes);
+});
 bot.onText(/\/semana/, (msg) => enviarResumo(msg, "semana"));
 bot.onText(/\/tudo/, (msg) => enviarResumo(msg, "tudo"));
 
-function enviarResumo(msg, periodo) {
+bot.onText(/^\/meses(?:@\w+)?\s*$/, (msg) => {
+  const db = loadDB();
+  const porMes = {};
+  db.transacoes
+    .filter((t) => t.user_id === msg.from.id)
+    .forEach((t) => {
+      const k = mesDaTransacao(t);
+      porMes[k] = porMes[k] || { qtd: 0, gastos: 0, receitas: 0 };
+      porMes[k].qtd++;
+      if (t.tipo === "receita") porMes[k].receitas += t.valor || 0;
+      else porMes[k].gastos += t.valor || 0;
+    });
+
+  const chaves = Object.keys(porMes).sort().reverse();
+  if (!chaves.length) {
+    return bot.sendMessage(msg.chat.id, "📭 Nenhuma transação ainda. Mande um print!");
+  }
+
+  let text = `🗓️ *Meses com transações:*\n\n`;
+  chaves.forEach((k) => {
+    const m = porMes[k];
+    text += `• *${nomeMes(k)}* — ${m.qtd} transações | gasto R$ ${m.gastos.toFixed(2)} | recebido R$ ${m.receitas.toFixed(2)}\n`;
+  });
+  text += `\nUse /mes <mês> para ver o resumo de um deles.`;
+  bot.sendMessage(msg.chat.id, text, { parse_mode: "Markdown" });
+});
+
+// /apagar [mês] [confirmar] — sem mês apaga tudo do usuário
+bot.onText(/^\/apagar(?:@\w+)?(?:\s+(.+))?$/, (msg, match) => {
   const userId = msg.from.id;
-  const resumo = gerarResumo(userId, periodo);
+  let arg = (match[1] || "").trim();
+
+  const confirmado = /(^|\s)confirmar$/i.test(arg);
+  if (confirmado) arg = arg.replace(/(^|\s)confirmar$/i, "").trim();
+
+  let mes = null;
+  if (arg) {
+    mes = parseMes(arg);
+    if (!mes) {
+      return bot.sendMessage(
+        msg.chat.id,
+        "Não entendi o mês. Exemplos: /apagar outubro, /apagar 10/2026\nPara apagar tudo, envie só /apagar."
+      );
+    }
+  }
+
+  const db = loadDB();
+  const alvo = (t) => t.user_id === userId && (!mes || mesDaTransacao(t) === mes);
+  const total = db.transacoes.filter(alvo).length;
+  const escopo = mes ? `de ${nomeMes(mes)}` : "";
+  const comando = mes ? `/apagar ${arg} confirmar` : "/apagar confirmar";
+
+  if (!total) {
+    return bot.sendMessage(
+      msg.chat.id,
+      mes ? `📭 Você não tem transações em ${nomeMes(mes)}.` : "📭 Você não tem transações para apagar."
+    );
+  }
+
+  if (!confirmado) {
+    return bot.sendMessage(
+      msg.chat.id,
+      `⚠️ Isso vai apagar *${total}* transações suas ${escopo}, e não dá para desfazer.\n\nPara confirmar, envie: ${comando}`,
+      { parse_mode: "Markdown" }
+    );
+  }
+
+  db.transacoes = db.transacoes.filter((t) => !alvo(t));
+  saveDB(db);
+  console.log(`🗑️ ${total} transações ${escopo} apagadas do usuário ${userId}`);
+  bot.sendMessage(msg.chat.id, `🗑️ ${total} transações ${escopo} apagadas.`);
+});
+
+function enviarResumo(msg, periodo, mes = null) {
+  const userId = msg.from.id;
+  const resumo = gerarResumo(userId, periodo, mes);
 
   if (!resumo) {
     return bot.sendMessage(msg.chat.id, "📭 Nenhuma transação encontrada nesse período. Mande um print!");
   }
 
-  const labels = { mes: "este mês", semana: "esta semana", tudo: "no total" };
+  const labels = {
+    mes: mes ? `em ${nomeMes(mes)}` : "este mês",
+    semana: "esta semana",
+    tudo: "no total",
+  };
   let text = `📊 *Resumo financeiro ${labels[periodo]}:*\n\n`;
   text += `💸 Total gasto: *R$ ${resumo.totalGastos.toFixed(2)}*\n`;
   text += `💵 Total recebido: *R$ ${resumo.totalReceitas.toFixed(2)}*\n`;
@@ -270,7 +474,9 @@ bot.on("photo", async (msg) => {
     const imageResponse = await axios.get(fileLink, { responseType: "arraybuffer" });
     const imageBase64 = Buffer.from(imageResponse.data).toString("base64");
 
-    const resultado = await analisarTransacao(imageBase64, userId, username);
+    // msg.date = momento em que o Telegram recebeu a mensagem (segundos Unix)
+    const enviadoEm = msg.date ? new Date(msg.date * 1000) : new Date();
+    const resultado = await analisarTransacao(imageBase64, userId, username, enviadoEm);
 
     if (resultado.saved) {
       const { dados } = resultado;
@@ -281,6 +487,8 @@ bot.on("photo", async (msg) => {
       if (dados.estabelecimento) resposta += `🏪 Estabelecimento: ${dados.estabelecimento}\n`;
       if (dados.data_transacao) resposta += `📅 Data: ${dados.data_transacao}\n`;
       if (dados.banco) resposta += `🏦 Banco: ${dados.banco}\n`;
+      const envio = formatarEnvio(enviadoEm);
+      resposta += `📤 Enviado em: ${envio.data} às ${envio.hora}\n`;
       resposta += `\nUse /resumo para ver seus gastos do mês.`;
 
       await bot.sendMessage(chatId, resposta, { parse_mode: "Markdown" });
